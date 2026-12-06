@@ -248,62 +248,22 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         if parent_location is not None and parent_location_level is not None:
             filters.append(Query._get_location_filters(parent_location, parent_location_level))
 
-        parent_location = kwargs.get('parent_location')
-        parent_location_level = kwargs.get('parent_location_level')
-        if parent_location is not None and parent_location_level is not None:
-            filters.append(Query._get_location_filters(parent_location, parent_location_level))
+        json_filter_map = [
+            ("fullname", constants._full_name_field),
+            ("nickname", constants._nickname_field),
+            ("idNumber", constants._id_number_field),
+            ("sex", constants._sex_field),
+            ("pfvStatus", constants._group_default_program_status_field),
+            ("isIdProblem", constants._group_default_program_problem_field),
+        ]
+        for arg_name, json_key in json_filter_map:
+            val = kwargs.get(arg_name)
+            if val:
+                filters.append(Q(**{f"json_ext__{json_key}__icontains": val}))
 
         query = IndividualGQLType.get_queryset(None, info)
         query = query.filter(*filters).distinct()
         custom_filters = kwargs.get("customFilters", None)
-
-        fullname = kwargs.get("fullname", None)
-        if fullname:
-            if not custom_filters:
-                custom_filters = []
-            custom_filters.append(
-                f'{constants._full_name_field}__icontains__string="{fullname}"'
-            )
-
-        nickname = kwargs.get("nickname", None)
-        if nickname:
-            if not custom_filters:
-                custom_filters = []
-            custom_filters.append(
-                f'{constants._nickname_field}__icontains__string="{nickname}"'
-            )
-        
-        id_number = kwargs.get("idNumber", None)
-        if id_number:
-            if not custom_filters:
-                custom_filters = []
-            custom_filters.append(
-                f'{constants._id_number_field}__icontains__string="{id_number}"'
-            )
-        
-        sex = kwargs.get("sex", None)
-        if sex:
-            if not custom_filters:
-                custom_filters = []
-            custom_filters.append(
-                f'{constants._sex_field}__icontains__string="{sex}"'
-            )
-        
-        pfv_status = kwargs.get("pfvStatus", None)
-        if pfv_status:
-            if not custom_filters:
-                custom_filters = []
-            custom_filters.append(
-                f'{constants._group_default_program_status_field}__icontains__string="{pfv_status}"'
-            )
-
-        is_id_problem = kwargs.get("isIdProblem", None)
-        if is_id_problem:
-            if not custom_filters:
-                custom_filters = []
-            custom_filters.append(
-                f'{constants._group_default_program_problem_field}__icontains__string="{is_id_problem}"'
-            )
         
         if custom_filters:
             query = CustomFilterWizardStorage.build_custom_filters_queryset(
