@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 import json
 import graphene
+from .search_utils import build_search_q
 import graphene_django_optimizer as gql_optimizer
 from individual import constants
 import pandas as pd
@@ -78,6 +79,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         benefitPlanToEnroll=graphene.String(),
         benefitPlanId=graphene.String(),
         filterNotAttachedToGroup=graphene.Boolean(),
+        search=graphene.String(),
         parent_location=graphene.String(),
         parent_location_level=graphene.Int(),
     )
@@ -186,6 +188,15 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
                                  IndividualConfig.gql_individual_search_perms)
 
         filters = append_validity_filter(**kwargs)
+
+        if kwargs.get("search"):
+            filters.append(
+                build_search_q(
+                    kwargs["search"],
+                    fields=["first_name", "last_name", "nib"],
+                    json_fields={"json_ext": ["nome", "vulgo", "num_doc_id", "contacto_telefonico"]},
+                )
+            )
 
         client_mutation_id = kwargs.get("client_mutation_id")
         if client_mutation_id:
@@ -351,6 +362,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
     def resolve_individual_history(self, info, **kwargs):
         filters = append_validity_filter(**kwargs)
 
+
         client_mutation_id = kwargs.get("client_mutation_id")
         if client_mutation_id:
             wait_for_mutation(client_mutation_id)
@@ -363,6 +375,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
 
     def resolve_individual_data_source(self, info, **kwargs):
         filters = append_validity_filter(**kwargs)
+
 
         client_mutation_id = kwargs.get("client_mutation_id")
         if client_mutation_id:
@@ -377,6 +390,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
     def resolve_group_data_source(self, info, **kwargs):
         filters = append_validity_filter(**kwargs)
 
+
         client_mutation_id = kwargs.get("client_mutation_id")
         if client_mutation_id:
             wait_for_mutation(client_mutation_id)
@@ -389,6 +403,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
 
     def resolve_individual_data_source_upload(self, info, **kwargs):
         filters = append_validity_filter(**kwargs)
+
 
         client_mutation_id = kwargs.get("client_mutation_id")
         if client_mutation_id:
@@ -406,6 +421,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
             IndividualConfig.gql_group_search_perms
         )
         filters = append_validity_filter(**kwargs)
+
         client_mutation_id = kwargs.get("client_mutation_id", None)
         if client_mutation_id:
             wait_for_mutation(client_mutation_id)
@@ -528,6 +544,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
     def resolve_group_history(self, info, **kwargs):
         filters = append_validity_filter(**kwargs)
 
+
         client_mutation_id = kwargs.get("client_mutation_id")
         if client_mutation_id:
             wait_for_mutation(client_mutation_id)
@@ -549,6 +566,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         )
         filters = append_validity_filter(**kwargs)
 
+
         group_id = kwargs.get("group__id")
         if not group_id or group_id and not is_valid_uuid(group_id):
             # it will result in empty query
@@ -566,11 +584,13 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         Query._check_permissions(info.context.user,
                                  IndividualConfig.gql_group_search_perms)
         filters = append_validity_filter(**kwargs)
+
         query = GroupIndividual.history.filter(*filters)
         return gql_optimizer.query(query, info)
 
     def resolve_individual_data_upload_history(self, info, **kwargs):
         filters = append_validity_filter(**kwargs)
+
 
         client_mutation_id = kwargs.get("client_mutation_id", None)
         if client_mutation_id:
