@@ -82,6 +82,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         search=graphene.String(),
         parent_location=graphene.String(),
         parent_location_level=graphene.Int(),
+        search=graphene.String(),
     )
 
     individual_history = OrderedDjangoFilterConnectionField(
@@ -96,21 +97,24 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         IndividualDataSourceGQLType,
         orderBy=graphene.List(of_type=graphene.String),
         applyDefaultValidityFilter=graphene.Boolean(),
-        client_mutation_id=graphene.String()
+        client_mutation_id=graphene.String(),
+        search=graphene.String(),
     )
 
     group_data_source = OrderedDjangoFilterConnectionField(
         GroupDataSourceGQLType,
         orderBy=graphene.List(of_type=graphene.String),
         applyDefaultValidityFilter=graphene.Boolean(),
-        client_mutation_id=graphene.String()
+        client_mutation_id=graphene.String(),
+        search=graphene.String(),
     )
 
     individual_data_source_upload = OrderedDjangoFilterConnectionField(
         IndividualDataSourceUploadGQLType,
         orderBy=graphene.List(of_type=graphene.String),
         applyDefaultValidityFilter=graphene.Boolean(),
-        client_mutation_id=graphene.String()
+        client_mutation_id=graphene.String(),
+        search=graphene.String(),
     )
 
     group = OrderedDjangoFilterConnectionField(
@@ -135,6 +139,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         benefitPlanToEnroll=graphene.String(),
         parent_location=graphene.String(),
         parent_location_level=graphene.Int(),
+        search=graphene.String(),
     )
 
     group_history = OrderedDjangoFilterConnectionField(
@@ -142,7 +147,8 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         json_ext_head__icontains=graphene.String(),
         orderBy=graphene.List(of_type=graphene.String),
         applyDefaultValidityFilter=graphene.Boolean(),
-        client_mutation_id=graphene.String()
+        client_mutation_id=graphene.String(),
+        search=graphene.String(),
     )
 
     group_individual = OrderedDjangoFilterConnectionField(
@@ -151,7 +157,8 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         dateValidFrom__Gte=graphene.DateTime(),
         dateValidTo__Lte=graphene.DateTime(),
         applyDefaultValidityFilter=graphene.Boolean(),
-        client_mutation_id=graphene.String()
+        client_mutation_id=graphene.String(),
+        search=graphene.String(),
     )
 
     group_individual_history = OrderedDjangoFilterConnectionField(
@@ -172,7 +179,8 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         dateValidFrom__Gte=graphene.DateTime(),
         dateValidTo__Lte=graphene.DateTime(),
         applyDefaultValidityFilter=graphene.Boolean(),
-        client_mutation_id=graphene.String()
+        client_mutation_id=graphene.String(),
+        search=graphene.String(),
     )
 
     group_enrollment_summary = graphene.Field(
@@ -382,6 +390,21 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         )
         filters = append_validity_filter(**kwargs)
 
+        if kwargs.get("search"):
+            filters.append(
+                build_search_q(
+                    kwargs["search"],
+                    fields=[
+                        "code",
+                        "groupindividuals__individual__first_name",
+                        "groupindividuals__individual__last_name",
+                    ],
+                    json_fields={
+                        "groupindividuals__individual__json_ext": ["nome", "vulgo", "num_doc_id"]
+                    },
+                )
+            )
+
         client_mutation_id = kwargs.get("client_mutation_id", None)
         if client_mutation_id:
             wait_for_mutation(client_mutation_id)
@@ -525,6 +548,15 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
             IndividualConfig.gql_group_search_perms
         )
         filters = append_validity_filter(**kwargs)
+
+        if kwargs.get("search"):
+            filters.append(
+                build_search_q(
+                    kwargs["search"],
+                    fields=["individual__first_name", "individual__last_name", "individual__nib"],
+                    json_fields={"individual__json_ext": ["nome", "vulgo", "num_doc_id"]},
+                )
+            )
 
 
         group_id = kwargs.get("group__id")
