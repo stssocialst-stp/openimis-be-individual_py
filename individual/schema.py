@@ -82,7 +82,6 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         search=graphene.String(),
         parent_location=graphene.String(),
         parent_location_level=graphene.Int(),
-        search=graphene.String(),
     )
 
     individual_history = OrderedDjangoFilterConnectionField(
@@ -139,7 +138,6 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
         benefitPlanToEnroll=graphene.String(),
         parent_location=graphene.String(),
         parent_location_level=graphene.Int(),
-        search=graphene.String(),
     )
 
     group_history = OrderedDjangoFilterConnectionField(
