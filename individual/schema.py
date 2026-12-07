@@ -118,6 +118,7 @@ class Query(ExportableQueryMixin, graphene.ObjectType):
 
     group = OrderedDjangoFilterConnectionField(
         GroupGQLType,
+        search=graphene.String(),
         orderBy=graphene.List(of_type=graphene.String),
         dateValidFrom__Gte=graphene.DateTime(),
         dateValidTo__Lte=graphene.DateTime(),
